@@ -22,6 +22,8 @@ set -Eeuo pipefail
 #                 Both are set after the push, and read back from Docker Hub
 #                 unauthenticated; a failure there is a warning - the image is out.
 #   BUILD       - 1 (default); 0: push the tags as a run before built them (PUSH=0)
+#   NO_CACHE    - 1: build without the build cache (--no-cache), so a layer that upgrades the
+#                 OS packages runs again - a republish of the same version for an OS fix
 #   DOCKER_USER - the Docker Hub account the token belongs to (default: IMAGE's namespace)
 #   DOCKER_TOKEN - a Docker Hub access token with write access to IMAGE
 #   ENV_FILE    - where DOCKER_USER and DOCKER_TOKEN are read from when the
@@ -57,6 +59,7 @@ elif [ "${BUILD:-1}" = 0 ]; then
   echo "  OK    $REF as built before: $(docker image inspect -f '{{.Id}}' "$REF" | cut -c1-19)"
 else
   args=(--pull)
+  [ "${NO_CACHE:-0}" = 1 ] && args+=(--no-cache)
   for t in "${TAG_LIST[@]}"; do args+=(-t "$IMAGE:$t"); done
   for a in ${BUILD_ARGS:-}; do args+=(--build-arg "$a"); done
   echo "Building $IMAGE (${TAGS}) from $CONTEXT on ${DOCKER_HOST:-this host} ..."
